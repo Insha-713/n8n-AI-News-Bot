@@ -1,0 +1,371 @@
+{
+  "name": "Daily AI News Digest with Image and Telegram Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 20
+            }
+          ]
+        }
+      },
+      "id": "e5e1ef3e-d46a-48b4-a13e-e7885095bb5f",
+      "name": "Every Night at 8 PM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://newsapi.org/v2/everything",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "artificial intelligence OR AI OR machine learning"
+            },
+            {
+              "name": "from",
+              "value": "={{ $today.minus({ days: 7 }).toISODate() }}"
+            },
+            {
+              "name": "to",
+              "value": "={{ $today.toISODate() }}"
+            },
+            {
+              "name": "language",
+              "value": "en"
+            },
+            {
+              "name": "sortBy",
+              "value": "popularity"
+            },
+            {
+              "name": "pageSize",
+              "value": "5"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "40100942-e88a-41f1-ad8d-3572526bf6eb",
+      "name": "Fetch AI News",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        464,
+        80
+      ],
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "EuWe7JhdH4vbIQhG",
+          "name": "Query Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "articles",
+        "options": {}
+      },
+      "id": "0adf3795-3120-4a47-8050-5cb8cd745ae0",
+      "name": "Split Articles",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        688,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "title",
+              "value": "={{ $(\"Split Articles\").item.json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "2",
+              "name": "url",
+              "value": "={{ $(\"Split Articles\").item.json.url }}",
+              "type": "string"
+            },
+            {
+              "id": "3",
+              "name": "summary",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "4",
+              "name": "index",
+              "value": "={{ $itemIndex }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3cb98f5a-e4fa-4482-98d0-00ea9f2c6b5e",
+      "name": "Combine Article Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        816,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "summaries",
+        "options": {}
+      },
+      "id": "0db003c1-d3e6-4308-8b20-9308a767e963",
+      "name": "Aggregate Summaries",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "caption",
+              "value": "=🤖 <b>AI News Digest - {{ $now.toFormat(\"MMMM d, yyyy\") }}</b>\n\n{{ $(\"Aggregate Summaries\").item.json.summaries.map((article, i) => \"<b>\" + (i + 1) + \". \" + article.title + \"</b>\\n\" + article.summary + \"\\n🔗 \" + article.url).join(\"\\n\\n\") }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6ce6d4c0-2d19-4838-8c40-d53e7be46d97",
+      "name": "Format Telegram Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1472,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "5637239404",
+        "text": "={{ $json.caption }}",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "48c01fa4-bb25-4d49-abc9-a5a6bb94e6b3",
+      "name": "Send to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1696,
+        416
+      ],
+      "webhookId": "ea67fbe0-e333-4bde-aac6-178e615f7ba3",
+      "credentials": {
+        "telegramApi": {
+          "id": "vodwzOjG9ion6jhJ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "maxItems": 5
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1248,
+        416
+      ],
+      "id": "f7aba690-7675-4f3f-b954-b5d0a6791f9f",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "maxItems": 3
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        896,
+        96
+      ],
+      "id": "b764b8a1-a87b-417c-84bf-fc06e722e0da",
+      "name": "Limit1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"model\": \"openai/gpt-4.1-mini\",\n  \"messages\":[\n    {\n      \"role\": \"user\",\n      \"content\":\"hello\"\n    }\n  ],\n  \"max_tokens\":500\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1104,
+        96
+      ],
+      "id": "4fc6918e-21e9-4c4d-9f6c-16ce33940bd0",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "vOfT6wyh46S03m8c",
+          "name": "Header Auth account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every Night at 8 PM": {
+      "main": [
+        [
+          {
+            "node": "Fetch AI News",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch AI News": {
+      "main": [
+        [
+          {
+            "node": "Split Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Articles": {
+      "main": [
+        [
+          {
+            "node": "Limit1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Article Data": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Summaries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Summaries": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Telegram Message": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Format Telegram Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Combine Article Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "18626aad-874f-4484-81df-086c4551d713",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b001bb4e1791841b30724b62be124a5075df9bf759b95506a1f48bbad54e6763"
+  },
+  "nodeGroups": [],
+  "id": "jVl8mKcovWY2Vdn8",
+  "tags": []
+}
